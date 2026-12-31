@@ -217,7 +217,9 @@ assert os.environ['MY_VAR']=='literal'
         assert proc.wait(timeout=5) == 0
     events.put(None)
     cfg.write_text('{"mcpServers":{},"settings":{"typo":1}}')
-    invalid = subprocess.run([exe, "--config", str(cfg)], capture_output=True)
+    invalid = subprocess.run(
+        [exe, "--config", str(cfg)], capture_output=True, check=False
+    )
     assert invalid.returncode == 2 and b"typo" in invalid.stderr
 server.shutdown()
 print("Transport and artifact checks passed")
