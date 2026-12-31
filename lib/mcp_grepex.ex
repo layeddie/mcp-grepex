@@ -42,24 +42,36 @@ defmodule McpGrepex do
 
     case Keyword.fetch(opts, :service) do
       :error ->
-        discover_in(catalogue, keywords, threshold, limit)
+        discover_in(catalogue, keywords, threshold, limit, Keyword.get(opts, :reference, false))
 
       {:ok, service} when is_map_key(catalogue, service) ->
-        discover_in(Map.take(catalogue, [service]), keywords, threshold, limit)
+        discover_in(
+          Map.take(catalogue, [service]),
+          keywords,
+          threshold,
+          limit,
+          Keyword.get(opts, :reference, false)
+        )
 
       {:ok, _} ->
         {:unknown_service, []}
     end
   end
 
-  defp discover_in(catalogue, keywords, threshold, limit) do
-    {terms, scored} = score(catalogue, keywords)
+  defp discover_in(catalogue, keywords, threshold, limit, reference) do
+    {terms, scored} = score(catalogue, keywords, reference)
     required = length(terms)
     matches = for {^required, hit} <- scored, do: hit
 
     cond do
       terms == [] ->
         {:empty_keywords, []}
+
+      reference and length(matches) > threshold ->
+        {:over_threshold, []}
+
+      reference and matches != [] ->
+        {:matches, matches}
 
       length(matches) > threshold ->
         {:over_threshold, McpGrepex.Sample.select(matches, terms, min(limit, threshold))}
@@ -71,11 +83,11 @@ defmodule McpGrepex do
 
       true ->
         primary =
-          if length(scored) > limit,
+          if not reference and length(scored) > limit,
             do: McpGrepex.Sample.select(Enum.map(scored, &elem(&1, 1)), terms, limit),
             else: ranked(scored, limit)
 
-        extra = fragment_hits(catalogue, keywords, primary, limit - length(primary))
+        extra = fragment_hits(catalogue, keywords, primary, limit - length(primary), reference)
 
         case primary ++ extra do
           [] -> {:signpost, []}
@@ -89,12 +101,12 @@ defmodule McpGrepex do
   end
 
   # Peng Qian's grep-mcp-tools v0.1.0, search.py (D-36).
-  defp fragment_hits(_, _, _, 0), do: []
+  defp fragment_hits(_, _, _, 0, _), do: []
 
-  defp fragment_hits(catalogue, keywords, primary, remaining) do
+  defp fragment_hits(catalogue, keywords, primary, remaining, reference) do
     fragments = Enum.flat_map(keywords, &fragments/1)
     seen = MapSet.new(primary, & &1.target)
-    {_, scored} = score(catalogue, fragments)
+    {_, scored} = score(catalogue, fragments, reference)
 
     scored
     |> Enum.reject(fn {_, hit} -> MapSet.member?(seen, hit.target) end)
@@ -116,7 +128,7 @@ defmodule McpGrepex do
     |> Enum.reject(&(String.length(&1) < 2 or fold(&1) == whole))
   end
 
-  defp score(catalogue, keywords) do
+  defp score(catalogue, keywords, reference \\ false) do
     terms =
       keywords
       |> Enum.map(&String.trim/1)
@@ -128,13 +140,26 @@ defmodule McpGrepex do
       for {server, tools} <- Enum.sort_by(catalogue, &elem(&1, 0)),
           terms != [],
           %{"name" => name} = tool <- tools,
-          line = fold(JSON.encode!(%{server: server, tool: tool})),
+          line =
+            fold(
+              if(reference,
+                do: index_line(server, tool),
+                else: JSON.encode!(%{server: server, tool: tool})
+              )
+            ),
           count = Enum.count(terms, &String.contains?(line, &1)),
           count > 0 do
         {count, %{target: server <> "__" <> name, tool: tool}}
       end
 
     {terms, scored}
+  end
+
+  @doc false
+  def index_line(server, tool) do
+    Map.new(~w(name title description inputSchema annotations), &{&1, tool[&1]})
+    |> Map.put("server", server)
+    |> JSON.encode!()
   end
 
   defp fold(value), do: value |> :string.casefold() |> IO.chardata_to_string()

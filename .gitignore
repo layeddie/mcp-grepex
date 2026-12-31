@@ -35,3 +35,7 @@ __pycache__/
 
 /diagnostics/input/*.log
 /diagnostics/input/snapshot-*.txt
+
+# Generated proxy snapshots and opt-in call logs
+tools_index/
+call_log.jsonl

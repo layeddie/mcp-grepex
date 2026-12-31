@@ -1,16 +1,13 @@
 # mcp-grepex
 
-An experimental standalone Elixir MCP proxy for trusted local stdio servers.
+An experimental standalone Elixir MCP proxy for trusted stdio, Streamable HTTP and legacy SSE servers.
 Instead of sending every upstream tool definition on every request, it exposes
 three operations. Search by keyword, invoke a selected target, or check server health.
 
-Grepex keeps tool definitions in memory and searches their JSON text.
-[Peng Qian’s original proxy](https://github.com/qtalen/grep-mcp-tools/tree/dcc7f24a8bd0abf3a04f769732fac30caf260cb4)
-writes a plain-text JSONL index. Grepex returns the service list on demand.
-Its standalone interface measured 204 additional input tokens on DeepSeek
-V4.1 Flash with 24 synthetic servers and 2,400 tools (5,812 with the proxy
-versus 5,608 without). This excludes search results and service listings.
-Different models and hosts may count tokens differently.
+Grepex publishes a plain-text JSONL index and searches the live catalogue
+in memory. The search tool lists connected services. See the
+[standalone guide](docs/standalone.md) for transport configuration,
+refresh, optional logging and compatibility with Peng Qian's implementation.
 
 The [Yoke experiment and Ragex fixes](benchmarks/yoke_native/caller-fix/README.md)
 use a separate single-service adapter. Yoke is optional.
@@ -58,7 +55,7 @@ when you check status. A successful RPC can still carry `"isError" => true`.
 Inside the Nix shell run `mix escript.build` then `python3 benchmarks/smoke.py`.
 For an MCP client use `./mcp-grepex --config benchmarks/local.json` with this
 directory as the working directory. Only use trusted commands and clients.
-Commands inherit environment variables and the proxy exposes all configured
+Commands receive a restricted environment and the proxy exposes all configured
 tools with no approval layer. Keep credentials out of fixture runs.
 
 When you know the service, pass its exact name to `search_mcp_tool`.
@@ -74,11 +71,11 @@ The filter only affects discovery. It grants no permissions and does not
 restrict which targets can be invoked.
 
 The proxy exposes `search_mcp_tool`, `invoke_this_tool` and `check_mcp_status`.
-It handles downstream requests sequentially. The native client supports parallel
+It can dispatch concurrent invocations across servers. The native stdio client supports parallel
 calls across servers and returns `:busy` for overlapping calls on one server.
 A timeout closes the connection without replay. It cannot undo side effects or
 guarantee termination of an uncooperative external process. See the
-[transport decision](docs/transport.md) for limits.
+[standalone guide](docs/standalone.md) for limits.
 
 ## Try in-memory search
 

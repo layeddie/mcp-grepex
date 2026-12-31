@@ -14,6 +14,8 @@ with subprocess.Popen(["./mcp-grepex", "--config", "benchmarks/local.json"],
         print(json.dumps(msg), file=proxy.stdin, flush=True)
         if ident is not None:
             response = json.loads(proxy.stdout.readline())
+            while response.get("method") == "notifications/tools/list_changed":
+                response = json.loads(proxy.stdout.readline())
             assert response["id"] == ident and "result" in response, response
             return response["result"]
 

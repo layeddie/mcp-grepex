@@ -1,22 +1,32 @@
 defmodule McpGrepex.Stdio do
   @moduledoc """
   Supervisor for a fixed map of trusted local MCP server commands.
-  Connections initialise asynchronously. Commands inherit the host environment.
+  Connections initialise asynchronously. Child commands inherit a restricted environment.
   """
   use Supervisor
   alias McpGrepex.{Catalogue, Connection}
 
   @doc "Start one independent connection per server."
   @spec start_link(map()) :: Supervisor.on_start()
-  def start_link(servers), do: Supervisor.start_link(__MODULE__, servers)
+  def start_link(servers),
+    do: start_link(servers, %{"refresh_interval" => 600, "handshake_timeout" => 10})
+
+  def start_link(servers, settings), do: Supervisor.start_link(__MODULE__, {servers, settings})
 
   @impl true
-  def init(servers) do
+  def init({servers, settings}) do
     {:ok, _} = Catalogue.new(Map.new(servers, fn {name, _} -> {name, []} end))
 
     children =
-      for {name, [command | args]} <- servers do
-        Supervisor.child_spec({Connection, {name, command, args}}, id: name)
+      for {name, spec} <- servers do
+        spec =
+          case spec do
+            [cmd | args] -> %{"command" => cmd, "args" => args}
+            map -> map
+          end
+
+        module = if spec["url"], do: McpGrepex.HTTP, else: Connection
+        Supervisor.child_spec({module, {name, spec, settings}}, id: name)
       end
 
     Supervisor.init(children, strategy: :one_for_one)
@@ -54,7 +64,15 @@ defmodule McpGrepex.Stdio do
     {catalogue, Map.new(entries, fn {name, pid, _} -> {name, pid} end)}
   end
 
-  defp snapshots(pool) do
+  def instructions(pool) do
+    for {name, pid, _, _} <- Supervisor.which_children(pool),
+        text = request(pid, :instructions, 500),
+        is_binary(text),
+        into: %{},
+        do: {name, text}
+  end
+
+  def snapshots(pool) do
     for {name, pid, _, _} <- Supervisor.which_children(pool) do
       case request(pid, :snapshot, 500) do
         {:error, _} -> {name, pid, {:offline, []}}

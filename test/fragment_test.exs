@@ -1,42 +1,50 @@
 defmodule McpGrepex.FragmentTest do
   use ExUnit.Case, async: true
 
-  test "13 recorded searches match Peng Qian's grep-mcp-tools 879bed5 in order" do
+  defp catalogue do
     servers =
       ~w(repo docs issues builds logs metrics storage search alerts events jobs packages releases tests tickets calendar contacts mail tasks billing inventory orders reports audit)
 
-    catalogue =
-      Map.new(servers, fn server ->
-        tools =
-          for action <- ~w(find list read count check trace explain compare export validate),
-              item <-
-                ~w(modules commits functions releases packages schemas tests routes jobs events) do
-            name = "#{action}_#{item}"
+    Map.new(servers, fn server ->
+      tools =
+        for action <- ~w(find list read count check trace explain compare export validate),
+            item <-
+              ~w(modules commits functions releases packages schemas tests routes jobs events) do
+          name = "#{action}_#{item}"
 
-            %{
-              "name" => name,
-              "description" => "#{server} fixture #{name}",
-              "inputSchema" => %{
-                "type" => "object",
-                "required" => ["message"],
-                "properties" => %{
-                  "message" => %{"type" => "string", "description" => "postal code"}
-                }
+          %{
+            "name" => name,
+            "description" => "#{server} fixture #{name}",
+            "inputSchema" => %{
+              "type" => "object",
+              "required" => ["message"],
+              "properties" => %{
+                "message" => %{"type" => "string", "description" => "postal code"}
               }
             }
-          end
+          }
+        end
 
-        {server, tools}
-      end)
+      {server, tools}
+    end)
+  end
 
-    queries =
-      Path.join(__DIR__, "fixtures/b12_queries.json") |> File.read!() |> JSON.decode!()
+  for {revision, fixture, reference} <- [
+        {"879bed5", "b12_queries.json", false},
+        {"dcc7f24", "fragment_queries.json", true}
+      ] do
+    test "13 recorded searches match Peng Qian's grep-mcp-tools #{revision} in order" do
+      catalogue = catalogue()
 
-    assert length(queries) == 13
+      queries =
+        Path.join([__DIR__, "fixtures", unquote(fixture)]) |> File.read!() |> JSON.decode!()
 
-    for [terms, targets] <- queries do
-      {_, hits} = McpGrepex.discover(catalogue, terms)
-      assert Enum.map(hits, & &1.target) == targets, inspect(terms)
+      assert length(queries) == 13
+
+      for [terms, targets] <- queries do
+        {_, hits} = McpGrepex.discover(catalogue, terms, reference: unquote(reference))
+        assert Enum.map(hits, & &1.target) == targets, inspect(terms)
+      end
     end
   end
 

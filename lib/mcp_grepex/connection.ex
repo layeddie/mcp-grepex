@@ -8,15 +8,20 @@ defmodule McpGrepex.Connection do
   def start_link(config), do: GenServer.start_link(__MODULE__, config)
 
   @impl true
-  def init({name, command, args}) do
+  def init({name, spec, settings}) do
     Process.flag(:trap_exit, true)
     send(self(), :connect)
+    Process.send_after(self(), :refresh, settings["refresh_interval"] * 1000)
 
     {:ok,
      %{
        name: name,
-       command: command,
-       args: args,
+       instructions: nil,
+       command: spec["command"],
+       args: Map.get(spec, "args", []),
+       env: Map.get(spec, "env", %{}),
+       timeout: settings["handshake_timeout"] * 1000,
+       interval: settings["refresh_interval"] * 1000,
        port: nil,
        status: :connecting,
        tools: [],
@@ -29,6 +34,7 @@ defmodule McpGrepex.Connection do
   end
 
   @impl true
+  def handle_call(:instructions, _, s), do: {:reply, s.instructions, s}
   def handle_call(:snapshot, _, s), do: {:reply, {s.status, s.tools}, s}
 
   def handle_call({:invoke, name, params, timeout}, from, s) do
@@ -48,6 +54,14 @@ defmodule McpGrepex.Connection do
   end
 
   @impl true
+  def handle_info(:refresh, s) do
+    Process.send_after(self(), :refresh, s.interval)
+
+    if s.status == :ready,
+      do: {:noreply, receive_message(s, %{"method" => "notifications/tools/list_changed"})},
+      else: {:noreply, s}
+  end
+
   def handle_info(:connect, s) do
     with path when is_binary(path) <- System.find_executable(s.command) do
       port =
@@ -55,6 +69,7 @@ defmodule McpGrepex.Connection do
           :binary,
           :exit_status,
           {:line, @limit},
+          {:env, child_env(s.env)},
           {:args, s.args}
         ])
 
@@ -114,9 +129,10 @@ defmodule McpGrepex.Connection do
   defp receive_message(s, _), do: s
 
   defp advance(s, :init, %{
-         "result" => %{"protocolVersion" => @version, "capabilities" => %{"tools" => tools}}
+         "result" => %{"protocolVersion" => version, "capabilities" => %{"tools" => tools}} = init
        })
-       when is_map(tools) do
+       when is_map(tools) and version in [@version, "2025-06-18", "2025-03-26", "2024-11-05"] do
+    s = %{s | instructions: init["instructions"]}
     if write(s, %{method: "notifications/initialized"}), do: list(s), else: offline(s, :closed)
   end
 
@@ -177,11 +193,25 @@ defmodule McpGrepex.Connection do
   defp refreshed(s), do: s
   defp list(s), do: ask(%{s | refresh: false}, "tools/list", %{}, :list)
 
-  defp ask(s, method, params, stage, timeout \\ 5000) do
+  defp ask(s, method, params, stage, timeout \\ nil) do
+    timeout = timeout || s.timeout
     id = System.unique_integer([:positive, :monotonic])
     timer = Process.send_after(self(), {:timeout, id}, timeout)
     s = %{s | pending: {id, stage, timer}}
     if write(s, %{id: id, method: method, params: params}), do: s, else: offline(s, :closed)
+  end
+
+  defp child_env(env) do
+    keep =
+      ~w(HOME LOGNAME PATH SHELL TERM USER LANG LC_ALL TMPDIR SYSTEMROOT USERPROFILE APPDATA LOCALAPPDATA TEMP)
+
+    removed =
+      for k <- Map.keys(System.get_env()),
+          k not in keep,
+          not Map.has_key?(env, k),
+          do: {String.to_charlist(k), false}
+
+    removed ++ Enum.map(env, fn {k, v} -> {String.to_charlist(k), String.to_charlist(v)} end)
   end
 
   defp write(s, message) do
