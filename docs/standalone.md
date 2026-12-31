@@ -83,3 +83,29 @@ filter. The original proxy emits human-readable text. Clients that parse
 the original wording must adapt. The standalone interface differs from the
 experimental single-service Yoke adapter. Earlier resident token counts
 predate service description injection and need fresh measurement.
+
+### Resident input and interoperability checks
+
+On DeepSeek V4.1 Flash via OpenCode Go, the same Yoke prompt and 22 native
+tools cost 5,608 input tokens before adding the standalone proxy schemas.
+Each service below had 100 synthetic tools. The three schemas came directly
+from the built proxy. Measurements include cached input and exclude results.
+
+| Services | Names displayed | Additional input tokens |
+|---:|---:|---:|
+| 1 | 1 | 211 |
+| 4 | 4 | 226 |
+| 12 | 12 | 266 |
+| 24 | 15 (default cap) | 286 |
+| 24 | 24 | 326 |
+| 24 | 15 with short descriptions | 451 |
+
+The example descriptions used “Find and inspect {name} records, recent
+changes and activity.” Longer descriptions and different tokenizers change
+these figures. These are initial prompt costs, not whole-task savings.
+
+For the Python MCP client check, run
+`/path/to/grep-mcp-tools/.venv/bin/python benchmarks/sdk_smoke.py "$PWD" /path/to/grep-mcp-tools`
+after building the escript. This exercises the pinned SDK, Unicode,
+large payloads, unavailable and empty servers, concurrent calls,
+reconnection and child shutdown.

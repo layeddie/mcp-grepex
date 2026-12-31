@@ -40,6 +40,7 @@ defmodule McpGrepex.Server do
   @doc "Run the newline-delimited JSON-RPC server until stdin closes."
   @spec main([String.t()]) :: :ok
   def main(args) do
+    :ok = :io.setopts(:standard_io, encoding: :unicode)
     :logger.set_primary_config(:level, :none)
     {:ok, _} = Application.ensure_all_started(:inets)
     {:ok, _} = Application.ensure_all_started(:ssl)

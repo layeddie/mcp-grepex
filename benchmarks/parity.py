@@ -197,6 +197,12 @@ assert os.environ['MY_VAR']=='literal'
         for file in list((root / "index").iterdir()) + [root / "call_log.jsonl"]:
             assert "test-only" not in file.read_text()
         # A tool change must update the on-disk index and notify the downstream host.
+        assert (
+            call(
+                "invoke_this_tool", target="local__echo", params={"message": "北京 🐝"}
+            )
+            == "local: 北京 🐝"
+        )
         call("invoke_this_tool", target="local__echo", params={"message": "refresh"})
         assert (
             json.loads(proc.stdout.readline())["method"]
