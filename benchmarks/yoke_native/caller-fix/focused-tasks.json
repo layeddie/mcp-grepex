@@ -1,0 +1,6 @@
+[
+  "Where is Yoke.Plugin.Loader.register_plugins/1 called directly? Return only the enclosing function names without arity in source order, comma-separated.",
+  "Which function directly calls Yoke.Plugin.Loader.unregister_plugins/1 in lib? Return only its module, function, arity and call-site line.",
+  "In which source file and on which line is Yoke.Plugin.Loader.unregister_plugins/1 defined? Return only path and line.",
+  "How many nodes are in the current code graph? Return only the integer."
+]
