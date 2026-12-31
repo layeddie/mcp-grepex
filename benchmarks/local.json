@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "alpha": {"command": "python3", "args": ["benchmarks/fixture.py", "alpha"]},
+    "beta": {"command": "python3", "args": ["benchmarks/fixture.py", "beta", "--paginate"]}
+  }
+}

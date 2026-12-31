@@ -1,0 +1,182 @@
+[
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "echo"
+      ]
+    },
+    "error": false,
+    "kind": "matches",
+    "hits": [
+      [
+        "alpha__echo",
+        "alpha fixture echo"
+      ],
+      [
+        "beta__echo",
+        "beta fixture echo"
+      ]
+    ]
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "ALPHA",
+        "postal",
+        "echo"
+      ]
+    },
+    "error": false,
+    "kind": "matches",
+    "hits": [
+      [
+        "alpha__echo",
+        "alpha fixture echo"
+      ]
+    ]
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "echo",
+        "absent"
+      ]
+    },
+    "error": false,
+    "kind": "partial",
+    "hits": [
+      [
+        "alpha__echo",
+        "alpha fixture echo"
+      ],
+      [
+        "beta__echo",
+        "beta fixture echo"
+      ]
+    ]
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "alpha",
+        "echo",
+        "absent"
+      ]
+    },
+    "error": false,
+    "kind": "partial",
+    "hits": [
+      [
+        "alpha__echo",
+        "alpha fixture echo"
+      ],
+      [
+        "alpha__repeat",
+        "alpha fixture repeat"
+      ],
+      [
+        "beta__echo",
+        "beta fixture echo"
+      ]
+    ]
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        " "
+      ]
+    },
+    "error": false,
+    "kind": "empty_keywords",
+    "hits": []
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "absent"
+      ]
+    },
+    "error": false,
+    "kind": "signpost",
+    "hits": []
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "fixture"
+      ]
+    },
+    "error": false,
+    "kind": "over_threshold",
+    "hits": []
+  },
+  {
+    "name": "invoke_this_tool",
+    "args": {
+      "target": "alpha__echo",
+      "params": {
+        "message": "hello"
+      }
+    },
+    "error": false,
+    "text": "alpha: hello"
+  },
+  {
+    "name": "invoke_this_tool",
+    "args": {
+      "target": "alpha__echo",
+      "params": {}
+    },
+    "error": true,
+    "text": "message must be a string"
+  },
+  {
+    "name": "invoke_this_tool",
+    "args": {
+      "target": "beta__echo",
+      "params": {
+        "message": "disconnect"
+      }
+    },
+    "error": true,
+    "text": "Proxy error: call to 'beta__echo' failed: Connection closed. Run check_mcp_status if the service looks unhealthy."
+  },
+  {
+    "name": "invoke_this_tool",
+    "args": {
+      "target": "alpha__echo",
+      "params": {
+        "message": "still here"
+      }
+    },
+    "error": false,
+    "text": "alpha: still here"
+  },
+  {
+    "name": "search_mcp_tool",
+    "args": {
+      "keywords": [
+        "echo"
+      ]
+    },
+    "error": false,
+    "kind": "matches",
+    "hits": [
+      [
+        "alpha__echo",
+        "alpha fixture echo"
+      ],
+      [
+        "beta__echo",
+        "beta fixture echo"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,19 @@
+--- a/lib/yoke/mcp/server_manager.ex
++++ b/lib/yoke/mcp/server_manager.ex
+@@ -622 +622 @@
+-    PluginLoader.register_plugins(Enum.map(built, fn {_tool_name, mod} -> mod end))
++    PluginLoader.register_plugins([GrepexTrial | Enum.map(built, fn {_tool_name, mod} -> mod end)])
+--- a/lib/yoke/brain/session.ex
++++ b/lib/yoke/brain/session.ex
+@@ -1961 +1961,2 @@
+-    case DeepSeekAPI.chat_completion(sanitized_messages, effective_tools, opts) do
++    {messages, visible_tools} = GrepexTrial.prepare(sanitized_messages, effective_tools)
++    case DeepSeekAPI.chat_completion(messages, visible_tools, opts) do
+@@ -1969 +1970 @@
+-          response,
++          Map.put(response, :available, effective_tools),
+@@ -2358,2 +2359,4 @@
+       :ok ->
++        tool_calls = GrepexTrial.resolve_batch(tool_calls, response.available)
++
+         state_after_gate =

@@ -1,0 +1,5 @@
+[
+"Read-only. If Yoke.MCP.ServerManager crashes under Yoke.Supervisor, which direct children restart and does Yoke.Plugin.Loader restart? Give the strategy and source path. At most 60 words.",
+"Read-only. Trace removal of a connected MCP server from Yoke.MCP.ServerManager.remove_server/1 to the plugin registry. Give the GenServer messages and the two modules involved, with source lines. At most 80 words.",
+"Read-only. Follow SIGTERM from Yoke.Application to Yoke.MCP.ServerManager. Which cleanup runs before stop_ragex/0, what does that function send, and how does the caller handle failure? Cite both files with lines. At most 80 words."
+]

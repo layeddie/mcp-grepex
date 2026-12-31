@@ -1,0 +1,1429 @@
+{
+  "schema_sha256": "12762b0461a2ea392957cddb56a8a43324b7a51a6b151f0f1c6eaa68c2682ec1",
+  "direct": {
+    "count": 123,
+    "catalogue": {
+      "bytes": 89684,
+      "tokens": 19710
+    },
+    "request": {
+      "bytes": 96865,
+      "tokens": 21450
+    }
+  },
+  "deferred": {
+    "count": 24,
+    "catalogue": {
+      "bytes": 11899,
+      "tokens": 2562
+    },
+    "request": {
+      "bytes": 19080,
+      "tokens": 4302
+    }
+  },
+  "exact": {
+    "found": 102,
+    "first": 84,
+    "promoted_first": 102,
+    "unique": 69,
+    "ambiguous_or_missing": [
+      {
+        "query": [
+          "find_duplicates"
+        ],
+        "expected": "find_duplicates",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1401,
+        "tokens": 315
+      },
+      {
+        "query": [
+          "watch_directory"
+        ],
+        "expected": "watch_directory",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 855,
+        "tokens": 195
+      },
+      {
+        "query": [
+          "agent_chat"
+        ],
+        "expected": "agent_chat",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1750,
+        "tokens": 389
+      },
+      {
+        "query": [
+          "find_circular_dependencies"
+        ],
+        "expected": "find_circular_dependencies",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1438,
+        "tokens": 304
+      },
+      {
+        "query": [
+          "semantic_search"
+        ],
+        "expected": "semantic_search",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 4833,
+        "tokens": 1060
+      },
+      {
+        "query": [
+          "analyze_file"
+        ],
+        "expected": "analyze_file",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1932,
+        "tokens": 410
+      },
+      {
+        "query": [
+          "grep"
+        ],
+        "expected": "grep",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1064,
+        "tokens": 242
+      },
+      {
+        "query": [
+          "view"
+        ],
+        "expected": "view",
+        "kind": "matches",
+        "hits": 12,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 14311,
+        "tokens": 3158
+      },
+      {
+        "query": [
+          "explain_suggestion"
+        ],
+        "expected": "explain_suggestion",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2150,
+        "tokens": 462
+      },
+      {
+        "query": [
+          "mcp_stats"
+        ],
+        "expected": "mcp_stats",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 549,
+        "tokens": 140
+      },
+      {
+        "query": [
+          "cross_language_alternatives"
+        ],
+        "expected": "cross_language_alternatives",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2232,
+        "tokens": 489
+      },
+      {
+        "query": [
+          "analyze_directory"
+        ],
+        "expected": "analyze_directory",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1932,
+        "tokens": 410
+      },
+      {
+        "query": [
+          "scan_security"
+        ],
+        "expected": "scan_security",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 4540,
+        "tokens": 980
+      },
+      {
+        "query": [
+          "find_dead_code"
+        ],
+        "expected": "find_dead_code",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 3461,
+        "tokens": 768
+      },
+      {
+        "query": [
+          "quality_report"
+        ],
+        "expected": "quality_report",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1819,
+        "tokens": 382
+      },
+      {
+        "query": [
+          "edit_file"
+        ],
+        "expected": "edit_file",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 4873,
+        "tokens": 1077
+      },
+      {
+        "query": [
+          "structure"
+        ],
+        "expected": "structure",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3133,
+        "tokens": 683
+      },
+      {
+        "query": [
+          "risk_assessment"
+        ],
+        "expected": "risk_assessment",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1568,
+        "tokens": 350
+      },
+      {
+        "query": [
+          "rag_suggest"
+        ],
+        "expected": "rag_suggest",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1411,
+        "tokens": 299
+      },
+      {
+        "query": [
+          "hybrid_search"
+        ],
+        "expected": "hybrid_search",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 5647,
+        "tokens": 1241
+      },
+      {
+        "query": [
+          "find_complex_code"
+        ],
+        "expected": "find_complex_code",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2190,
+        "tokens": 461
+      },
+      {
+        "query": [
+          "analyze_quality"
+        ],
+        "expected": "analyze_quality",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3889,
+        "tokens": 829
+      },
+      {
+        "query": [
+          "find_paths"
+        ],
+        "expected": "find_paths",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1456,
+        "tokens": 341
+      },
+      {
+        "query": [
+          "rag_query"
+        ],
+        "expected": "rag_query",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 4568,
+        "tokens": 992
+      },
+      {
+        "query": [
+          "read_file"
+        ],
+        "expected": "read_file",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 5021,
+        "tokens": 1121
+      },
+      {
+        "query": [
+          "metaast_search"
+        ],
+        "expected": "metaast_search",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 4284,
+        "tokens": 954
+      },
+      {
+        "query": [
+          "suggest_refactorings"
+        ],
+        "expected": "suggest_refactorings",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2150,
+        "tokens": 462
+      },
+      {
+        "query": [
+          "semantic_operations"
+        ],
+        "expected": "semantic_operations",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2112,
+        "tokens": 443
+      },
+      {
+        "query": [
+          "agent_analyze"
+        ],
+        "expected": "agent_analyze",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1750,
+        "tokens": 389
+      },
+      {
+        "query": [
+          "find_callers"
+        ],
+        "expected": "find_callers",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1456,
+        "tokens": 341
+      },
+      {
+        "query": [
+          "coupling_report"
+        ],
+        "expected": "coupling_report",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1870,
+        "tokens": 411
+      },
+      {
+        "query": [
+          "rag_explain"
+        ],
+        "expected": "rag_explain",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1450,
+        "tokens": 318
+      },
+      {
+        "query": [
+          "analyze_dependencies"
+        ],
+        "expected": "analyze_dependencies",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1870,
+        "tokens": 411
+      }
+    ]
+  },
+  "split": {
+    "found": 102,
+    "first": 62,
+    "promoted_first": 102,
+    "unique": 41,
+    "ambiguous_or_missing": [
+      {
+        "query": [
+          "scip",
+          "index"
+        ],
+        "expected": "scip_index",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1303,
+        "tokens": 299
+      },
+      {
+        "query": [
+          "git",
+          "pr",
+          "info"
+        ],
+        "expected": "git_pr_info",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1018,
+        "tokens": 238
+      },
+      {
+        "query": [
+          "rag",
+          "suggest",
+          "stream"
+        ],
+        "expected": "rag_suggest_stream",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1715,
+        "tokens": 374
+      },
+      {
+        "query": [
+          "find",
+          "duplicates"
+        ],
+        "expected": "find_duplicates",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2362,
+        "tokens": 527
+      },
+      {
+        "query": [
+          "export",
+          "graph"
+        ],
+        "expected": "export_graph",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1279,
+        "tokens": 297
+      },
+      {
+        "query": [
+          "image",
+          "crop"
+        ],
+        "expected": "image_crop",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1782,
+        "tokens": 427
+      },
+      {
+        "query": [
+          "watch",
+          "directory"
+        ],
+        "expected": "watch_directory",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 855,
+        "tokens": 195
+      },
+      {
+        "query": [
+          "agent",
+          "chat"
+        ],
+        "expected": "agent_chat",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1750,
+        "tokens": 389
+      },
+      {
+        "query": [
+          "find",
+          "circular",
+          "dependencies"
+        ],
+        "expected": "find_circular_dependencies",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1438,
+        "tokens": 304
+      },
+      {
+        "query": [
+          "estimate",
+          "refactoring",
+          "effort"
+        ],
+        "expected": "estimate_refactoring_effort",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1704,
+        "tokens": 362
+      },
+      {
+        "query": [
+          "analyze",
+          "security",
+          "issues"
+        ],
+        "expected": "analyze_security_issues",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 5623,
+        "tokens": 1266
+      },
+      {
+        "query": [
+          "semantic",
+          "search"
+        ],
+        "expected": "semantic_search",
+        "kind": "matches",
+        "hits": 8,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 7354,
+        "tokens": 1603
+      },
+      {
+        "query": [
+          "analyze",
+          "file"
+        ],
+        "expected": "analyze_file",
+        "kind": "matches",
+        "hits": 21,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 22851,
+        "tokens": 4980
+      },
+      {
+        "query": [
+          "grep"
+        ],
+        "expected": "grep",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 1064,
+        "tokens": 242
+      },
+      {
+        "query": [
+          "view"
+        ],
+        "expected": "view",
+        "kind": "matches",
+        "hits": 12,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 14311,
+        "tokens": 3158
+      },
+      {
+        "query": [
+          "explain",
+          "suggestion"
+        ],
+        "expected": "explain_suggestion",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 3060,
+        "tokens": 660
+      },
+      {
+        "query": [
+          "mcp",
+          "stats"
+        ],
+        "expected": "mcp_stats",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1547,
+        "tokens": 360
+      },
+      {
+        "query": [
+          "refactor",
+          "code"
+        ],
+        "expected": "refactor_code",
+        "kind": "matches",
+        "hits": 8,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 8677,
+        "tokens": 1829
+      },
+      {
+        "query": [
+          "cross",
+          "language",
+          "alternatives"
+        ],
+        "expected": "cross_language_alternatives",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2232,
+        "tokens": 489
+      },
+      {
+        "query": [
+          "validate",
+          "edit"
+        ],
+        "expected": "validate_edit",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 5585,
+        "tokens": 1241
+      },
+      {
+        "query": [
+          "analyze",
+          "directory"
+        ],
+        "expected": "analyze_directory",
+        "kind": "matches",
+        "hits": 18,
+        "promoted_rank": 1,
+        "rank": 5,
+        "bytes": 18319,
+        "tokens": 3980
+      },
+      {
+        "query": [
+          "betweenness",
+          "centrality"
+        ],
+        "expected": "betweenness_centrality",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1163,
+        "tokens": 276
+      },
+      {
+        "query": [
+          "analyze",
+          "impact"
+        ],
+        "expected": "analyze_impact",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 3903,
+        "tokens": 865
+      },
+      {
+        "query": [
+          "search",
+          "strings"
+        ],
+        "expected": "search_strings",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1674,
+        "tokens": 381
+      },
+      {
+        "query": [
+          "scan",
+          "security"
+        ],
+        "expected": "scan_security",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 4540,
+        "tokens": 980
+      },
+      {
+        "query": [
+          "find",
+          "dead",
+          "code"
+        ],
+        "expected": "find_dead_code",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 3461,
+        "tokens": 768
+      },
+      {
+        "query": [
+          "quality",
+          "report"
+        ],
+        "expected": "quality_report",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 3980,
+        "tokens": 861
+      },
+      {
+        "query": [
+          "edit",
+          "file"
+        ],
+        "expected": "edit_file",
+        "kind": "matches",
+        "hits": 6,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 6297,
+        "tokens": 1408
+      },
+      {
+        "query": [
+          "semantic",
+          "analysis"
+        ],
+        "expected": "semantic_analysis",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2081,
+        "tokens": 432
+      },
+      {
+        "query": [
+          "structure"
+        ],
+        "expected": "structure",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3133,
+        "tokens": 683
+      },
+      {
+        "query": [
+          "risk",
+          "assessment"
+        ],
+        "expected": "risk_assessment",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3320,
+        "tokens": 707
+      },
+      {
+        "query": [
+          "analyze",
+          "business",
+          "logic"
+        ],
+        "expected": "analyze_business_logic",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2957,
+        "tokens": 662
+      },
+      {
+        "query": [
+          "find",
+          "metaast",
+          "pattern"
+        ],
+        "expected": "find_metaast_pattern",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2281,
+        "tokens": 523
+      },
+      {
+        "query": [
+          "rag",
+          "suggest"
+        ],
+        "expected": "rag_suggest",
+        "kind": "matches",
+        "hits": 9,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 7845,
+        "tokens": 1717
+      },
+      {
+        "query": [
+          "refactor",
+          "history"
+        ],
+        "expected": "refactor_history",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1977,
+        "tokens": 397
+      },
+      {
+        "query": [
+          "hybrid",
+          "search"
+        ],
+        "expected": "hybrid_search",
+        "kind": "matches",
+        "hits": 6,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 6016,
+        "tokens": 1315
+      },
+      {
+        "query": [
+          "refactor",
+          "conflicts"
+        ],
+        "expected": "refactor_conflicts",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1333,
+        "tokens": 281
+      },
+      {
+        "query": [
+          "find",
+          "similar",
+          "code"
+        ],
+        "expected": "find_similar_code",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3969,
+        "tokens": 894
+      },
+      {
+        "query": [
+          "find",
+          "complex",
+          "code"
+        ],
+        "expected": "find_complex_code",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 1,
+        "bytes": 2862,
+        "tokens": 607
+      },
+      {
+        "query": [
+          "analyze",
+          "quality"
+        ],
+        "expected": "analyze_quality",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 5089,
+        "tokens": 1096
+      },
+      {
+        "query": [
+          "find",
+          "paths"
+        ],
+        "expected": "find_paths",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1959,
+        "tokens": 458
+      },
+      {
+        "query": [
+          "co",
+          "change",
+          "analysis"
+        ],
+        "expected": "co_change_analysis",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 4458,
+        "tokens": 1005
+      },
+      {
+        "query": [
+          "rag",
+          "query"
+        ],
+        "expected": "rag_query",
+        "kind": "matches",
+        "hits": 19,
+        "promoted_rank": 1,
+        "rank": 14,
+        "bytes": 14271,
+        "tokens": 3127
+      },
+      {
+        "query": [
+          "read",
+          "file"
+        ],
+        "expected": "read_file",
+        "kind": "matches",
+        "hits": 12,
+        "promoted_rank": 1,
+        "rank": 8,
+        "bytes": 15841,
+        "tokens": 3496
+      },
+      {
+        "query": [
+          "search",
+          "code"
+        ],
+        "expected": "search_code",
+        "kind": "matches",
+        "hits": 8,
+        "promoted_rank": 1,
+        "rank": 7,
+        "bytes": 7012,
+        "tokens": 1575
+      },
+      {
+        "query": [
+          "comprehensive",
+          "analyze"
+        ],
+        "expected": "comprehensive_analyze",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2401,
+        "tokens": 540
+      },
+      {
+        "query": [
+          "metaast",
+          "search"
+        ],
+        "expected": "metaast_search",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 4284,
+        "tokens": 954
+      },
+      {
+        "query": [
+          "suggest",
+          "refactorings"
+        ],
+        "expected": "suggest_refactorings",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2150,
+        "tokens": 462
+      },
+      {
+        "query": [
+          "semantic",
+          "operations"
+        ],
+        "expected": "semantic_operations",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3203,
+        "tokens": 676
+      },
+      {
+        "query": [
+          "analyze",
+          "dead",
+          "code",
+          "patterns"
+        ],
+        "expected": "analyze_dead_code_patterns",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 5223,
+        "tokens": 1139
+      },
+      {
+        "query": [
+          "detect",
+          "smells"
+        ],
+        "expected": "detect_smells",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1899,
+        "tokens": 421
+      },
+      {
+        "query": [
+          "agent",
+          "analyze"
+        ],
+        "expected": "agent_analyze",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 1750,
+        "tokens": 389
+      },
+      {
+        "query": [
+          "list",
+          "nodes"
+        ],
+        "expected": "list_nodes",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 2826,
+        "tokens": 644
+      },
+      {
+        "query": [
+          "find",
+          "callers"
+        ],
+        "expected": "find_callers",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 4,
+        "bytes": 3229,
+        "tokens": 745
+      },
+      {
+        "query": [
+          "query",
+          "graph"
+        ],
+        "expected": "query_graph",
+        "kind": "matches",
+        "hits": 5,
+        "promoted_rank": 1,
+        "rank": 5,
+        "bytes": 4708,
+        "tokens": 1023
+      },
+      {
+        "query": [
+          "coupling",
+          "report"
+        ],
+        "expected": "coupling_report",
+        "kind": "matches",
+        "hits": 4,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 4031,
+        "tokens": 890
+      },
+      {
+        "query": [
+          "rag",
+          "explain"
+        ],
+        "expected": "rag_explain",
+        "kind": "matches",
+        "hits": 8,
+        "promoted_rank": 1,
+        "rank": 7,
+        "bytes": 6535,
+        "tokens": 1423
+      },
+      {
+        "query": [
+          "validate",
+          "with",
+          "ai"
+        ],
+        "expected": "validate_with_ai",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 3063,
+        "tokens": 675
+      },
+      {
+        "query": [
+          "analyze",
+          "dependencies"
+        ],
+        "expected": "analyze_dependencies",
+        "kind": "matches",
+        "hits": 3,
+        "promoted_rank": 1,
+        "rank": 3,
+        "bytes": 3070,
+        "tokens": 678
+      },
+      {
+        "query": [
+          "rollback",
+          "edit"
+        ],
+        "expected": "rollback_edit",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 2524,
+        "tokens": 563
+      },
+      {
+        "query": [
+          "undo",
+          "refactor"
+        ],
+        "expected": "undo_refactor",
+        "kind": "matches",
+        "hits": 2,
+        "promoted_rank": 1,
+        "rank": 2,
+        "bytes": 872,
+        "tokens": 192
+      }
+    ]
+  },
+  "exact_find_callers": {
+    "query": [
+      "find_callers"
+    ],
+    "expected": "find_callers",
+    "kind": "matches",
+    "hits": 2,
+    "promoted_rank": 1,
+    "rank": 2,
+    "bytes": 1456,
+    "tokens": 341
+  },
+  "probes": [
+    {
+      "query": [
+        "callers"
+      ],
+      "expected": "find_callers",
+      "kind": "matches",
+      "hits": 5,
+      "promoted_rank": 5,
+      "rank": 5,
+      "bytes": 4386,
+      "tokens": 997
+    },
+    {
+      "query": [
+        "unused",
+        "code"
+      ],
+      "expected": "find_dead_code",
+      "kind": "matches",
+      "hits": 4,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 3700,
+      "tokens": 823
+    },
+    {
+      "query": [
+        "duplicate",
+        "code"
+      ],
+      "expected": "find_duplicates",
+      "kind": "matches",
+      "hits": 4,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 3562,
+      "tokens": 794
+    },
+    {
+      "query": [
+        "author",
+        "line"
+      ],
+      "expected": "git_blame",
+      "kind": "matches",
+      "hits": 2,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 2224,
+      "tokens": 502
+    },
+    {
+      "query": [
+        "circular",
+        "dependencies"
+      ],
+      "expected": "find_circular_dependencies",
+      "kind": "matches",
+      "hits": 3,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 2638,
+      "tokens": 571
+    },
+    {
+      "query": [
+        "blast",
+        "radius"
+      ],
+      "expected": "analyze_impact",
+      "kind": "matches",
+      "hits": 2,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 1596,
+      "tokens": 361
+    },
+    {
+      "query": [
+        "transitive",
+        "callers"
+      ],
+      "expected": "find_paths",
+      "kind": "matches",
+      "hits": 1,
+      "promoted_rank": null,
+      "rank": null,
+      "bytes": 750,
+      "tokens": 173
+    },
+    {
+      "query": [
+        "graph",
+        "statistics"
+      ],
+      "expected": "graph_stats",
+      "kind": "matches",
+      "hits": 1,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 457,
+      "tokens": 104
+    },
+    {
+      "query": [
+        "commit",
+        "history"
+      ],
+      "expected": "git_history",
+      "kind": "matches",
+      "hits": 2,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 841,
+      "tokens": 190
+    },
+    {
+      "query": [
+        "semantic",
+        "search"
+      ],
+      "expected": "semantic_search",
+      "kind": "matches",
+      "hits": 8,
+      "promoted_rank": 1,
+      "rank": 1,
+      "bytes": 7354,
+      "tokens": 1603
+    }
+  ],
+  "replay": {
+    "1": {
+      "direct": {
+        "bytes": 194033,
+        "tokens": 42981
+      },
+      "exact": {
+        "bytes": 61223,
+        "tokens": 13856
+      },
+      "callers": {
+        "bytes": 67637,
+        "tokens": 15272
+      }
+    },
+    "2": {
+      "direct": {
+        "bytes": 291504,
+        "tokens": 64593
+      },
+      "exact": {
+        "bytes": 82827,
+        "tokens": 18771
+      },
+      "callers": {
+        "bytes": 92448,
+        "tokens": 20895
+      }
+    },
+    "5": {
+      "direct": {
+        "bytes": 585735,
+        "tokens": 129915
+      },
+      "exact": {
+        "bytes": 149769,
+        "tokens": 34068
+      },
+      "callers": {
+        "bytes": 169011,
+        "tokens": 38316
+      }
+    }
+  }
+}

@@ -1,0 +1,317 @@
+diff -ruN clean/lib/ragex/analyzers/directory.ex src/lib/ragex/analyzers/directory.ex
+--- clean/lib/ragex/analyzers/directory.ex	2000-01-01 00:00:00
++++ src/lib/ragex/analyzers/directory.ex	2026-12-29 16:37:39
+@@ -632,17 +632,7 @@
+         }
+       end)
+ 
+-    call_edges =
+-      Enum.map(calls, fn call ->
+-        to_module = call.to_module || call.from_module
+-
+-        {
+-          {:function, call.from_module, call.from_function, call.from_arity},
+-          {:function, to_module, call.to_function, call.to_arity},
+-          :calls,
+-          []
+-        }
+-      end)
++    call_edges = Ragex.Graph.CallEdges.build(calls)
+ 
+     import_edges =
+       Enum.map(imports, fn import ->
+diff -ruN clean/lib/ragex/analyzers/elixir_aliases.ex src/lib/ragex/analyzers/elixir_aliases.ex
+--- clean/lib/ragex/analyzers/elixir_aliases.ex	1970-01-01 01:00:00
++++ src/lib/ragex/analyzers/elixir_aliases.ex	2026-12-29 16:37:40
+@@ -0,0 +1,94 @@
++defmodule Ragex.Analyzers.ElixirAliases do
++  @moduledoc false
++
++  # MetaAST omits the as: binding. Read literal aliases without expanding
++  # macros or evaluating project code. Bindings survive only within a block.
++  def resolve({:ok, analysis} = original, source, :elixir) do
++    with true <- String.contains?(source, "alias"),
++         {:ok, ast} <- Code.string_to_quoted(source) do
++      targets = walk(ast, %{}, %{})
++
++      calls =
++        Enum.map(analysis.calls, fn call ->
++          key = {call.line, call.to_module, call.to_function}
++
++          case Map.get(targets, key) do
++            nil -> call
++            :ambiguous -> call
++            resolved -> %{call | to_module: resolved}
++          end
++        end)
++
++      {:ok, %{analysis | calls: calls}}
++    else
++      _ -> original
++    end
++  end
++
++  def resolve(other, _, _), do: other
++
++  defp walk({:__block__, _, forms}, env, acc) do
++    {_, result} =
++      Enum.reduce(forms, {env, acc}, fn
++        {:alias, _, args}, {aliases, found} when is_list(args) ->
++          {bind(args, aliases), found}
++
++        form, {aliases, found} ->
++          {aliases, walk(form, aliases, found)}
++      end)
++
++    result
++  end
++
++  defp walk({:quote, _, _}, _, acc), do: acc
++
++  defp walk({{:., _, [{:__aliases__, _, parts}, fun]}, meta, args}, env, acc)
++       when is_atom(fun) and is_list(args) do
++    acc =
++      if literal?(parts) do
++        target = expand(parts, env)
++        key = {meta[:line], Module.concat(parts), fun}
++        Map.update(acc, key, target, fn old -> if old == target, do: old, else: :ambiguous end)
++      else
++        acc
++      end
++
++    walk(args, env, acc)
++  end
++
++  defp walk({_, _, args}, env, acc) when is_list(args), do: walk(args, env, acc)
++  defp walk({left, right}, env, acc), do: walk(right, env, walk(left, env, acc))
++  defp walk(list, env, acc) when is_list(list), do: Enum.reduce(list, acc, &walk(&1, env, &2))
++  defp walk(_, _, acc), do: acc
++
++  defp bind([{{:., _, [{:__aliases__, _, prefix}, :{}]}, _, members} | _], env)
++       when is_list(members) do
++    Enum.reduce(members, env, fn
++      {:__aliases__, _, suffix}, current -> bind([{:__aliases__, [], prefix ++ suffix}], current)
++      _, current -> current
++    end)
++  end
++
++  defp bind([{:__aliases__, _, parts} | opts], env) do
++    name =
++      case opts do
++        [kw] when is_list(kw) -> Keyword.get(kw, :as)
++        [] -> nil
++        _ -> :unsupported
++      end
++
++    if literal?(parts) do
++      case name do
++        nil -> Map.put(env, List.last(parts), expand(parts, env))
++        {:__aliases__, _, [short]} when is_atom(short) -> Map.put(env, short, expand(parts, env))
++        _ -> env
++      end
++    else
++      env
++    end
++  end
++
++  defp bind(_, env), do: env
++  defp literal?(parts), do: parts != [] and Enum.all?(parts, &is_atom/1)
++  defp expand([first | rest], env), do: Module.concat([Map.get(env, first, first) | rest])
++end
+diff -ruN clean/lib/ragex/analyzers/metastatic.ex src/lib/ragex/analyzers/metastatic.ex
+--- clean/lib/ragex/analyzers/metastatic.ex	2000-01-01 00:00:00
++++ src/lib/ragex/analyzers/metastatic.ex	2026-12-29 16:37:39
+@@ -45,6 +45,7 @@
+       {:ok, doc} ->
+         doc
+         |> analyze_via_meta_ast(file_path)
++        |> Ragex.Analyzers.ElixirAliases.resolve(source, language)
+         |> ensure_document_entity(file_path, language)
+ 
+       {:error, reason} ->
+diff -ruN clean/lib/ragex/graph/call_edges.ex src/lib/ragex/graph/call_edges.ex
+--- clean/lib/ragex/graph/call_edges.ex	1970-01-01 01:00:00
++++ src/lib/ragex/graph/call_edges.ex	2026-12-29 16:39:59
+@@ -0,0 +1,29 @@
++defmodule Ragex.Graph.CallEdges do
++  @moduledoc false
++
++  # One edge per caller/callee pair. Keep all distinct source lines on that edge.
++  def build(calls) do
++    calls
++    |> Enum.group_by(
++      fn c ->
++        {{:function, c.from_module, c.from_function, c.from_arity},
++         {:function, c.to_module || c.from_module, c.to_function, c.to_arity}}
++      end,
++      &Map.get(&1, :line)
++    )
++    |> Enum.map(fn {{from, to}, lines} ->
++      lines = lines |> Enum.filter(&(is_integer(&1) and &1 > 0)) |> Enum.uniq() |> Enum.sort()
++      {from, to, :calls, [metadata: %{call_lines: lines}]}
++    end)
++  end
++
++  def by_caller(edges) do
++    Enum.reduce(edges, %{}, fn
++      %{from: id, metadata: %{call_lines: lines}}, acc when is_list(lines) ->
++        Map.update(acc, id, lines, &(lines ++ &1))
++
++      _, acc ->
++        acc
++    end)
++  end
++end
+diff -ruN clean/lib/ragex/mcp/handlers/tools.ex src/lib/ragex/mcp/handlers/tools.ex
+--- clean/lib/ragex/mcp/handlers/tools.ex	2000-01-01 00:00:00
++++ src/lib/ragex/mcp/handlers/tools.ex	2026-12-29 16:37:39
+@@ -3174,7 +3174,7 @@
+       end)
+       |> Enum.uniq()
+ 
+-    # Enrich caller data with file/line information
++    locations = Ragex.Graph.CallEdges.by_caller(incoming_edges)
+     enriched_callers =
+       Enum.map(caller_ids, fn caller_id ->
+         case caller_id do
+@@ -3189,7 +3189,13 @@
+               function: Atom.to_string(caller_func),
+               arity: caller_arity,
+               file: node_data[:file],
+-              line: node_data[:line]
++              line: node_data[:line],
++              call_sites:
++                locations
++                |> Map.get(caller_id, [])
++                |> Enum.uniq()
++                |> Enum.sort()
++                |> Enum.map(&%{file: node_data[:file], line: &1})
+             }
+ 
+           _ ->
+@@ -3405,16 +3411,7 @@
+       )
+     end)
+ 
+-    # Store call relationships
+-    Enum.each(calls, fn call ->
+-      to_module = call.to_module || call.from_module
+-
+-      Store.add_edge(
+-        {:function, call.from_module, call.from_function, call.from_arity},
+-        {:function, to_module, call.to_function, call.to_arity},
+-        :calls
+-      )
+-    end)
++    Store.add_edges(Ragex.Graph.CallEdges.build(calls))
+ 
+     # Store import relationships
+     Enum.each(Map.get(analysis, :imports, []), fn import ->
+diff -ruN clean/lib/ragex/store/backend/dllb.ex src/lib/ragex/store/backend/dllb.ex
+--- clean/lib/ragex/store/backend/dllb.ex	2000-01-01 00:00:00
++++ src/lib/ragex/store/backend/dllb.ex	2026-12-29 16:37:39
+@@ -496,6 +496,10 @@
+     to_id = node_to_dllb_id(to_node)
+     weight = Keyword.get(opts, :weight, 1.0)
+     metadata = Keyword.get(opts, :metadata, %{})
++    metadata = case metadata do
++      %{call_lines: lines} when is_list(lines) -> %{metadata | call_lines: JSON.encode!(lines)}
++      _ -> metadata
++    end
+ 
+     props =
+       metadata
+@@ -1088,7 +1092,12 @@
+ 
+   defp extract_edge_metadata(row) when is_map(row) do
+     weight = unwrap_typed(row["weight"]) || 1.0
+-    %{weight: weight}
++    with value when is_binary(value) <- unwrap_typed(row["call_lines"]),
++         {:ok, lines} when is_list(lines) <- JSON.decode(value) do
++      %{weight: weight, call_lines: lines}
++    else
++      _ -> %{weight: weight}
++    end
+   end
+ 
+   defp row_to_node_entry(row, data) do
+diff -ruN clean/test/ragex/caller_resolution_test.exs src/test/ragex/caller_resolution_test.exs
+--- clean/test/ragex/caller_resolution_test.exs	1970-01-01 01:00:00
++++ src/test/ragex/caller_resolution_test.exs	2026-12-29 16:39:59
+@@ -0,0 +1,76 @@
++
++defmodule CallerTest do
++  use ExUnit.Case
++
++  def calls(body) do
++    {:ok, result} = Ragex.Analyzers.Metastatic.analyze(body, Path.expand("example.ex"))
++    for c <- result.calls, c.to_function == :charge, do: {c.from_function, c.to_module, c.line}
++  end
++
++  test "two modules reuse one alias" do
++    assert calls("""
++           defmodule One do
++             alias A.Fees, as: Price
++             def a(n), do: Price.charge(n)
++           end
++           defmodule Two do
++             alias B.Fees, as: Price
++             def b(n), do: Price.charge(n)
++           end
++           """) == [{:a, A.Fees, 3}, {:b, B.Fees, 7}]
++  end
++
++  test "grouped aliases and function scope" do
++    assert calls("""
++           defmodule Demo do
++             alias A.{Fees,Data}
++             def a(n) do
++               alias B.Fees
++               Fees.charge(n)
++             end
++             def b(n), do: Fees.charge(n)
++             def c(n), do: C.Fees.charge(n)
++           end
++           """) == [{:a, B.Fees, 5}, {:b, A.Fees, 7}, {:c, C.Fees, 8}]
++  end
++
++  test "short alias, nested receiver, original lines" do
++    assert calls("""
++           defmodule Demo do
++             alias A.B
++             def run(n) do
++               B.Fees.charge(n)
++               B.Fees.charge(n)
++             end
++           end
++           """) == [{:run, A.B.Fees, 4}, {:run, A.B.Fees, 5}]
++  end
++end
++
++defmodule CallEdgesTest do
++  use ExUnit.Case
++  alias Ragex.Graph.CallEdges
++
++  test "repeat calls retain sorted unique lines and legacy edges are readable" do
++    calls =
++      for line <- [8, 7, 8, nil, 0],
++          do: %{
++            from_module: Cart,
++            from_function: :checkout,
++            from_arity: 1,
++            to_module: Fees,
++            to_function: :charge,
++            to_arity: 1,
++            line: line
++          }
++
++    [{from, {:function, Fees, :charge, 1}, :calls, [metadata: metadata]}] = CallEdges.build(calls)
++    assert metadata.call_lines == [7, 8]
++
++    assert %{^from => [7, 8]} =
++             CallEdges.by_caller([
++               %{from: from, metadata: metadata},
++               %{from: from, metadata: %{weight: 1.0}}
++             ])
++  end
++end
