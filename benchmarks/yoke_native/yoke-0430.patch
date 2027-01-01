@@ -1,0 +1,546 @@
+diff --git a/README.md b/README.md
+index 90c0c72..5367925 100644
+--- a/README.md
++++ b/README.md
+@@ -877,6 +877,10 @@ jobs:
+ 
+ ## Configuration
+ 
++**Experimental Ragex tool discovery** is off by default. Run `/config toggle grepex_enabled` or toggle `grepex_enabled` in the settings explorer, then start a new interactive session. This setting is global only. Toggle it again to restore the full tool list.
++
++With discovery enabled, local sessions keep the Ragex tools named in the system prompt and common graph queries available. [Grepex](https://github.com/layeddie/mcp-grepex) searches the remaining tool definitions in memory. Each `search_ragex` call makes up to five matching tools available on the next request. Up to ten discoveries are retained during a user turn. Their normal permissions still apply. This reduces initial context but may require extra requests or cause the model to miss a tool.
++
+ `yoke` reads settings from `~/.yoke/config.json` (global) merged with `.yoke/config.json` (per-workspace override, taking precedence). Notable keys:
+ 
+ | Key | Default | Purpose |
+diff --git a/lib/yoke/brain/grepex.ex b/lib/yoke/brain/grepex.ex
+new file mode 100644
+index 0000000..36ddb8a
+--- /dev/null
++++ b/lib/yoke/brain/grepex.ex
+@@ -0,0 +1,117 @@
++defmodule Yoke.Brain.Grepex do
++  @moduledoc """
++  Request-local discovery for interactive Ragex sessions. Only schemas are
++  deferred. Selected tools keep their native names and execution paths.
++  """
++  alias McpGrepex.Catalogue
++
++  @core ~w(grep search_code symbol_definition symbol_references metaast_search ast_search
++    structure view analyze_file metacredo_analyze prisma_analyze edit_file edit_files
++    image_info image_resize image_crop image_rotate image_convert image_apply_filter
++    image_composite image_avatar image_draw_text image_compare
++    find_callers query_graph find_paths graph_stats)
++  @search %{
++    name: "search_ragex",
++    description:
++      "Search additional Ragex capabilities by keyword. Matching tools become available by their native names on the next request.",
++    parameters: %{
++      type: "object",
++      properties: %{keywords: %{type: "array", items: %{type: "string"}}},
++      required: ["keywords"]
++    }
++  }
++
++  def reset(%{grepex: %{}} = state), do: %{state | grepex: %{}}
++  def reset(state), do: state
++
++  def prepare(%{grepex: %{} = previous, hands: %{mode: :local}} = state, tools)
++      when not is_map_key(state, :review_context) do
++    {extra, core} = Enum.split_with(tools, &deferred?/1)
++    disabled = Map.get(state, :temporarily_disabled_tools, [])
++    names = Enum.map(tools, & &1.name)
++
++    if extra == [] or "search_ragex" in disabled or "search_ragex" in names or
++         Enum.uniq(names) != names do
++      {reset(state), tools}
++    else
++      selected = Map.get(previous, :selected, []) |> Enum.filter(&(&1 in extra))
++      available = extra -- selected
++      search = if available == [], do: [], else: [search_tool(core)]
++      visible = core ++ selected ++ search
++
++      snapshot = %{
++        selected: selected,
++        available: available,
++        offered: MapSet.new(visible, & &1.name)
++      }
++
++      {%{state | grepex: snapshot}, visible}
++    end
++  end
++
++  def prepare(state, tools), do: {reset(state), tools}
++
++  # Point to native structural queries only when they survived session filtering.
++  defp search_tool(core) do
++    names = MapSet.new(core, & &1.name)
++
++    hints =
++      for {name, purpose} <- [
++            {"mcp_ragex_find_callers", "direct callers"},
++            {"mcp_ragex_query_graph", "module relationships"},
++            {"mcp_ragex_metaast_search", "AST patterns"}
++          ],
++          MapSet.member?(names, name),
++          do: " Use #{name} directly for #{purpose}."
++
++    %{@search | description: @search.description <> Enum.join(hints)}
++  end
++
++  defp deferred?(%{name: "mcp_ragex_" <> name, description: "[MCP:ragex] " <> _}),
++    do: name not in @core
++
++  defp deferred?(_), do: false
++
++  def hidden?(%{grepex: %{offered: offered}}, "mcp_ragex_" <> _ = name),
++    do: not MapSet.member?(offered, name)
++
++  def hidden?(_, _), do: false
++
++  def search(tools, %{"keywords" => terms}) when is_list(terms) and length(terms) in 1..16 do
++    definitions =
++      for t <- tools do
++        %{
++          "name" => String.replace_prefix(t.name, "mcp_ragex_", ""),
++          "description" => t.description,
++          "inputSchema" => t.parameters
++        }
++      end
++
++    with true <-
++           Enum.all?(terms, &(is_binary(&1) and byte_size(&1) <= 256 and String.trim(&1) != "")),
++         {:ok, catalogue} <- Catalogue.new(%{"ragex" => definitions}) do
++      {kind, hits} = Catalogue.discover(catalogue, terms)
++      names = for hit <- Enum.take(hits, 5), do: "mcp_ragex_" <> hit.tool["name"]
++      {:ok, JSON.encode!(%{kind: kind, matches: names})}
++    else
++      _ -> {:error, "Invalid keywords or Ragex catalogue"}
++    end
++  end
++
++  def search(_, _), do: {:error, "Expected 1 to 16 keywords"}
++
++  # Only consume successful results from the local search handler in batch order.
++  def remember(%{grepex: %{available: [_ | _] = tools, selected: selected}} = state, batch) do
++    names =
++      for {%{name: "search_ragex"}, {:ok, result}} <- batch,
++          name <- JSON.decode!(result)["matches"],
++          do: name
++
++    by_name = Map.new(tools, &{&1.name, &1})
++    matches = for name <- names, Map.has_key?(by_name, name), do: by_name[name]
++    chosen = Enum.take(Enum.uniq(matches ++ selected), 10)
++    %{state | grepex: %{selected: chosen}}
++  end
++
++  def remember(state, _), do: state
++end
+diff --git a/lib/yoke/brain/session.ex b/lib/yoke/brain/session.ex
+index 8b69046..a341d67 100644
+--- a/lib/yoke/brain/session.ex
++++ b/lib/yoke/brain/session.ex
+@@ -10,6 +10,7 @@ defmodule Yoke.Brain.Session do
+ 
+   alias Yoke.Brain.AgentLoop
+   alias Yoke.Brain.ContextCompressor
++  alias Yoke.Brain.Grepex
+   alias Yoke.Brain.SessionStore
+   alias Yoke.CLI.ContextExpander
+   alias Yoke.CLI.Formatter
+@@ -463,6 +464,7 @@ defmodule Yoke.Brain.Session do
+       hands: %HandsExecutor{mode: :local},
+       messages: initial_messages,
+       tools: tools,
++      grepex: if(opts[:interactive] == true and cfg["grepex_enabled"], do: %{}),
+       tool_failure_counts: %{},
+       snapshots: [],
+       turn_count: 0,
+@@ -710,6 +712,8 @@ defmodule Yoke.Brain.Session do
+ 
+   @impl true
+   def handle_call({:send_user_message, raw_text}, from, state) do
++    state = Grepex.reset(state)
++
+     # Expand @filename, @relative_path, @file://..., @https://... and ambiguous error references ("error above")
+     opts = [
+       sandbox_workspace: state.sandbox_workspace,
+@@ -2056,7 +2060,9 @@ defmodule Yoke.Brain.Session do
+         end
+       end
+ 
+-    case DeepSeekAPI.chat_completion(sanitized_messages, effective_tools, opts) do
++    {state, visible_tools} = Grepex.prepare(state, effective_tools)
++
++    case DeepSeekAPI.chat_completion(sanitized_messages, visible_tools, opts) do
+       {:ok, %{finish_reason: reason} = response}
+       when reason in ["length", "content_filter"] and is_map_key(state, :review_context) ->
+         handle_text_response_turn(Map.delete(state, :temporarily_disabled_tools), response, depth)
+@@ -3374,7 +3380,7 @@ defmodule Yoke.Brain.Session do
+       )
+ 
+     all_messages = tool_messages ++ system_notices
+-    {all_messages, final_state}
++    {all_messages, Grepex.remember(final_state, executed_batch)}
+   end
+ 
+   defp update_issue_tracker(state, tc, exec_res) do
+@@ -3460,6 +3466,9 @@ defmodule Yoke.Brain.Session do
+         end
+ 
+     cond do
++      Grepex.hidden?(state, tool_name) ->
++        {:deny, "Tool not available in this request. Discover it with search_ragex first.", state}
++
+       sandbox_violation ->
+         {:deny, "Access denied: one or more file paths are outside active sandbox bounds.", state}
+ 
+diff --git a/lib/yoke/cli/config_explorer.ex b/lib/yoke/cli/config_explorer.ex
+index fb5133f..c1a05b9 100644
+--- a/lib/yoke/cli/config_explorer.ex
++++ b/lib/yoke/cli/config_explorer.ex
+@@ -1052,8 +1052,7 @@ defmodule Yoke.CLI.ConfigExplorer do
+             # Patch only this key in the on-disk file: `state.tree.config` is a
+             # *merged* global+local snapshot, so writing it back would copy
+             # every global setting into the project config.
+-            Config.put_local(key, not val, state.cwd)
+-            refresh_state(state, "Toggled setting '#{key}' -> #{not val}")
++            save_setting(state, key, not val, "Toggled setting '#{key}' -> #{not val}")
+           else
+             %{state | view_mode: :detail, detail_scroll: 0}
+           end
+@@ -1334,6 +1333,18 @@ defmodule Yoke.CLI.ConfigExplorer do
+     end
+   end
+ 
++  defp save_setting(state, "grepex_enabled" = key, value, message) do
++    case Config.put_global(key, value) do
++      {:ok, _} -> refresh_state(state, message <> " (global, next session)")
++      {:error, reason} -> refresh_state(state, "Could not save setting: #{inspect(reason)}")
++    end
++  end
++
++  defp save_setting(state, key, value, message) do
++    Config.put_local(key, value, state.cwd)
++    refresh_state(state, message)
++  end
++
+   defp prompt_and_update_setting(state, key, curr_val) do
+     val_str = if is_binary(curr_val), do: curr_val, else: inspect(curr_val)
+ 
+@@ -1389,8 +1400,7 @@ defmodule Yoke.CLI.ConfigExplorer do
+             input
+         end
+ 
+-      Config.put_local(key, new_val, state.cwd)
+-      refresh_state(state, "Updated '#{key}' -> #{inspect(new_val)}")
++      save_setting(state, key, new_val, "Updated '#{key}' -> #{inspect(new_val)}")
+     else
+       state
+     end
+@@ -2155,6 +2165,9 @@ defmodule Yoke.CLI.ConfigExplorer do
+ 
+     source =
+       cond do
++        key == "grepex_enabled" ->
++          "Global only. Discover extra Ragex tools on demand (experimental, next session)."
++
+         File.exists?(local_path) and Map.has_key?(Config.load_config(state.cwd), key) ->
+           ".yoke/config.json (Workspace Local)"
+ 
+diff --git a/lib/yoke/cli/repl.ex b/lib/yoke/cli/repl.ex
+index 7b07723..4abea5b 100644
+--- a/lib/yoke/cli/repl.ex
++++ b/lib/yoke/cli/repl.ex
+@@ -33,6 +33,7 @@ defmodule Yoke.CLI.Repl do
+         Yoke.CLI.Main.generate_uuid()
+ 
+     session_opts = [
++      interactive: true,
+       session_id: session_id,
+       provider: opts[:provider]
+     ]
+@@ -1752,7 +1753,20 @@ defmodule Yoke.CLI.Repl do
+         cfg = Yoke.Config.load_config()
+         current = if is_boolean(Map.get(cfg, k)), do: Map.get(cfg, k), else: default_val
+         new_val = not current
+-        persist_local(k, new_val, "Toggled config setting '#{k}' to #{new_val}")
++
++        if k == "grepex_enabled" do
++          case Yoke.Config.put_global(k, new_val) do
++            {:ok, _} ->
++              IO.puts(
++                Formatter.format_success("Global Grepex discovery: #{new_val} (next session)")
++              )
++
++            {:error, reason} ->
++              IO.puts(Formatter.format_error(reason))
++          end
++        else
++          persist_local(k, new_val, "Toggled config setting '#{k}' to #{new_val}")
++        end
+ 
+         if k == "explicit_questions_enabled" and is_pid(session_pid) do
+           Yoke.Brain.Session.set_explicit_questions(session_pid, new_val)
+diff --git a/lib/yoke/config.ex b/lib/yoke/config.ex
+index 8103ba5..bd015fd 100644
+--- a/lib/yoke/config.ex
++++ b/lib/yoke/config.ex
+@@ -10,6 +10,7 @@ defmodule Yoke.Config do
+     # "auto_approve" | "ask_confirm"
+     "permission_mode" => "ask_confirm",
+     # Per-tool overrides: e.g. %{"bash" => "confirm", "read_file" => "allow"}
++    "grepex_enabled" => false,
+     "tool_permissions" => %{},
+     "sandbox_workspace" => false,
+     "temperature" => 0.7,
+@@ -412,6 +413,8 @@ defmodule Yoke.Config do
+     defaults()
+     |> Map.merge(merged_cfg)
+     |> Map.merge(env_config_overrides())
++    # Project files cannot opt a user into experimental discovery.
++    |> Map.put("grepex_enabled", global_cfg["grepex_enabled"] === true)
+     |> Map.put("tool_permissions", combined_perms)
+     |> Map.put("mcp_servers", combined_mcp)
+     |> Map.put("integrations", combined_integrations)
+diff --git a/lib/yoke/task_engine/orchestrator.ex b/lib/yoke/task_engine/orchestrator.ex
+index 36a3a94..92fa2d4 100644
+--- a/lib/yoke/task_engine/orchestrator.ex
++++ b/lib/yoke/task_engine/orchestrator.ex
+@@ -228,6 +228,10 @@ defmodule Yoke.TaskEngine.Orchestrator do
+     end
+   end
+ 
++  defp run_tool(%{name: "search_ragex", arguments: args}, %{grepex: %{available: [_ | _] = tools}}) do
++    Yoke.Brain.Grepex.search(tools, args)
++  end
++
+   defp run_tool(tc, session_state) do
+     case Map.get(session_state, :review_context) do
+       nil ->
+diff --git a/mix.exs b/mix.exs
+index de7092d..05b954d 100644
+--- a/mix.exs
++++ b/mix.exs
+@@ -89,6 +89,8 @@ defmodule Yoke.MixProject do
+       {:owl, "~> 0.13"},
+       {:typle, "~> 0.5"},
+       {:lfe, "~> 2.2"},
++      {:mcp_grepex,
++       github: "layeddie/mcp-grepex", ref: "83a3d7aea3d5b21b49e79ae2648ef5490d618d60"},
+       ragex_dep(),
+       {:dllb, "~> 0.11"},
+       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+diff --git a/mix.lock b/mix.lock
+index 679568e..a2a8a4f 100644
+--- a/mix.lock
++++ b/mix.lock
+@@ -35,6 +35,7 @@
+   "makeup_patch": {:hex, :makeup_patch, "0.1.0", "79f7dd4f2deabd49e23fba639a1a1452d2293489a1c9b9e1351ebda7c43d4b46", [:mix], [{:makeup, "~> 1.0", [hex: :makeup, repo: "hexpm", optional: false]}, {:nimble_parsec, "~> 1.2.3 or ~> 1.3", [hex: :nimble_parsec, repo: "hexpm", optional: false]}], "hexpm", "280f19c2d6e975dbe8b81e6cd2349ab7c6042e074487d85e8ca1eb7627eb5bb2"},
+   "makeup_rust": {:hex, :makeup_rust, "0.3.0", "6fc4a6a1508a7fbea35d08f15c19bb3ae3a3d62ffd2aaca7ee4825a8b1204cef", [:mix], [{:makeup, "~> 1.1", [hex: :makeup, repo: "hexpm", optional: false]}, {:nimble_parsec, "~> 1.4.0", [hex: :nimble_parsec, repo: "hexpm", optional: false]}], "hexpm", "1e79ee1995a3b9df9b7d90af7dc02525989efc41390a52065c23782c94ea94e1"},
+   "marcli": {:hex, :marcli, "0.6.0", "821fcfc48f68c9ab712e931a2fa63dd0b111d63546ddc46bf246f06ff6f206b8", [:mix], [{:color, "~> 0.3 or ~> 1.0", [hex: :color, repo: "hexpm", optional: true]}, {:makeup, "~> 1.2", [hex: :makeup, repo: "hexpm", optional: true]}, {:mdex, "~> 0.14", [hex: :mdex, repo: "hexpm", optional: false]}, {:mdex_gfm, ">= 0.0.0", [hex: :mdex_gfm, repo: "hexpm", optional: false]}, {:mdex_lmml, ">= 0.0.0", [hex: :mdex_lmml, repo: "hexpm", optional: false]}, {:mdex_multiline_cells, ">= 0.0.0", [hex: :mdex_multiline_cells, repo: "hexpm", optional: false]}], "hexpm", "b1af585b773b27231fbab7afb6e536a4a3750c941c16b36b6c4ba0991088268d"},
++  "mcp_grepex": {:git, "https://github.com/layeddie/mcp-grepex.git", "83a3d7aea3d5b21b49e79ae2648ef5490d618d60", [ref: "83a3d7aea3d5b21b49e79ae2648ef5490d618d60"]},
+   "md": {:hex, :md, "0.15.1", "d1a1c498423bad5004a47149d7724616189c697738da82cefeb332e7ec435ea2", [:mix], [{:floki, "~> 0.33", [hex: :floki, repo: "hexpm", optional: false]}, {:unicode, "~> 2.2", [hex: :unicode, repo: "hexpm", optional: false]}, {:unicode_set, "~> 1.9", [hex: :unicode_set, repo: "hexpm", optional: false]}, {:xml_builder_ex, "~> 3.1", [hex: :xml_builder_ex, repo: "hexpm", optional: false]}], "hexpm", "778e46e8e6521f78376e0fd4e5c498497e2bec414904e398fc65612c2e6aabab"},
+   "mdex": {:hex, :mdex, "0.16.1", "5be8578b27edb625c1780202269c841c186a6603f50f60604cdf5522e4696ee5", [:mix], [{:jason, "~> 1.0", [hex: :jason, repo: "hexpm", optional: false]}, {:mdex_core, "~> 0.3.0", [hex: :mdex_core, repo: "hexpm", optional: false]}, {:nimble_options, "~> 1.0", [hex: :nimble_options, repo: "hexpm", optional: false]}, {:nimble_parsec, "~> 1.0", [hex: :nimble_parsec, repo: "hexpm", optional: false]}, {:phoenix_live_view, "~> 0.20.0 or ~> 1.0", [hex: :phoenix_live_view, repo: "hexpm", optional: true]}], "hexpm", "4908ba128e33e83a715e889f35da0b2ba7df2c27c68d3418042ad85e4bd0ff7e"},
+   "mdex_core": {:hex, :mdex_core, "0.3.0", "cfdea43b41c591c7dc29a12884e06475ba25a3ffe73ce26b1ba95779d4bbfabc", [:mix], [{:nimble_options, "~> 1.0", [hex: :nimble_options, repo: "hexpm", optional: false]}], "hexpm", "7bd267402b4e2785123c4da4af263c1455789e60129aa28fe9a5ade86d04f38c"},
+diff --git a/test/grepex_test.exs b/test/grepex_test.exs
+new file mode 100644
+index 0000000..6e5cd86
+--- /dev/null
++++ b/test/grepex_test.exs
+@@ -0,0 +1,195 @@
++defmodule Yoke.Brain.GrepexTest do
++  use ExUnit.Case, async: true
++  alias Yoke.Brain.{Grepex, Session}
++
++  @state %{grepex: %{}, hands: %{mode: :local}}
++  defp tool(name),
++    do: %{name: name, description: "[MCP:ragex] " <> name, parameters: %{type: "object"}}
++
++  test "off, review, remote, suppression, disabled search and collisions leave tools intact" do
++    extra = tool("mcp_ragex_mcp_stats")
++
++    for state <- [
++          %{},
++          %{grepex: nil},
++          Map.put(@state, :review_context, %{}),
++          %{@state | hands: %{mode: :remote}},
++          Map.put(@state, :temporarily_disabled_tools, ["search_ragex"])
++        ] do
++      assert {_, [^extra]} = Grepex.prepare(state, [extra])
++    end
++
++    for tools <- [[], [extra, tool("search_ragex")], [extra, extra], [tool("read_file")]] do
++      assert {_, ^tools} = Grepex.prepare(@state, tools)
++    end
++  end
++
++  test "prompt tools, graph entry points and unrelated MCP tools stay visible" do
++    names =
++      Regex.scan(~r/mcp_ragex_[a-z_]+/, Session.default_system_prompt(".")) |> List.flatten()
++
++    assert "mcp_ragex_grep" in names
++
++    core =
++      Enum.map(
++        Enum.uniq(
++          names ++
++            ~w(mcp_ragex_graph_stats mcp_ragex_query_graph mcp_ragex_find_paths mcp_ragex_find_callers mcp_other_stats)
++        ),
++        &tool/1
++      )
++
++    {_, visible} = Grepex.prepare(@state, core ++ [tool("mcp_ragex_mcp_stats")])
++    assert List.last(visible).name == "search_ragex"
++    assert Enum.drop(visible, -1) == core
++  end
++
++  test "results are scoped to the next requests of one turn and require the same schema" do
++    stats = tool("mcp_ragex_mcp_stats")
++    other = tool("mcp_ragex_quality_report")
++    all = [stats, other]
++    {state, [_]} = Grepex.prepare(@state, all)
++    assert Grepex.hidden?(state, stats.name)
++    {:ok, result} = Grepex.search(state.grepex.available, %{"keywords" => ["mcp_stats"]})
++    assert JSON.decode!(result)["matches"] == [stats.name]
++    call = %{name: "search_ragex"}
++    saved = Grepex.remember(state, [{call, {:ok, result}}])
++    assert {_, [^stats, %{name: "search_ragex"}]} = Grepex.prepare(saved, all)
++
++    for s <- [Grepex.reset(saved), @state, Grepex.remember(state, [{call, {:error, "denied"}}])] do
++      assert {_, [%{name: "search_ragex"}]} = Grepex.prepare(s, all)
++    end
++
++    for tools <- [[other], [%{stats | parameters: %{type: "string"}}, other]] do
++      {current, [_]} = Grepex.prepare(saved, tools)
++      assert Grepex.hidden?(current, stats.name)
++    end
++  end
++
++  test "a turn keeps at most ten distinct discoveries, preferring newer batches" do
++    tools = for n <- 1..15, do: tool("mcp_ragex_extra_#{n}")
++    {state, [_]} = Grepex.prepare(@state, tools)
++
++    next =
++      Enum.reduce(1..3, state, fn _, current ->
++        {:ok, result} = Grepex.search(current.grepex.available, %{"keywords" => ["extra"]})
++        assert length(JSON.decode!(result)["matches"]) == 5
++        saved = Grepex.remember(current, [{%{name: "search_ragex"}, {:ok, result}}])
++        {updated, _} = Grepex.prepare(saved, tools)
++        updated
++      end)
++
++    assert length(next.grepex.selected) == 10
++    assert Grepex.hidden?(next, "mcp_ragex_extra_1")
++    refute Grepex.hidden?(next, "mcp_ragex_extra_15")
++  end
++
++  test "discovery points only to structural queries available on this request" do
++    extra = tool("mcp_ragex_mcp_stats")
++    graph = tool("mcp_ragex_query_graph")
++    {_, [^graph, search]} = Grepex.prepare(@state, [graph, extra])
++    assert search.description =~ graph.name
++    refute search.description =~ "mcp_ragex_find_callers"
++    {_, [filtered]} = Grepex.prepare(@state, [extra])
++    refute filtered.description =~ graph.name
++  end
++
++  test "invalid searches fail without adding definitions" do
++    for terms <- [nil, [], [" "], [3], List.duplicate("a", 17)] do
++      assert {:error, _} = Grepex.search([], %{"keywords" => terms})
++    end
++  end
++end
++
++defmodule Yoke.GrepexSettingsTest do
++  use ExUnit.Case, async: false
++  @moduletag tmp_dir: true
++  alias Yoke.CLI.{ConfigExplorer, Repl}
++  alias Yoke.Config
++
++  setup %{tmp_dir: dir} do
++    previous = Application.get_env(:yoke, :global_config_path)
++    Application.put_env(:yoke, :global_config_path, Path.join(dir, "global.json"))
++
++    on_exit(fn ->
++      if previous,
++        do: Application.put_env(:yoke, :global_config_path, previous),
++        else: Application.delete_env(:yoke, :global_config_path)
++    end)
++  end
++
++  test "only explicit global booleans enable discovery", %{tmp_dir: dir} do
++    Config.put_local("grepex_enabled", true, dir)
++    refute Config.load_config(dir)["grepex_enabled"]
++    Config.put_global("grepex_enabled", "true")
++    refute Config.load_config(dir)["grepex_enabled"]
++    Config.put_global("grepex_enabled", true)
++    Config.put_local("grepex_enabled", false, dir)
++    assert Config.load_config(dir)["grepex_enabled"]
++  end
++
++  test "explorer and slash command toggle the same global key", %{tmp_dir: dir} do
++    state = ConfigExplorer.new_state(dir)
++    tree = %{state.tree | config: %{"grepex_enabled" => false}}
++
++    ConfigExplorer.handle_toggle(%{
++      state
++      | tree: tree,
++        active_tab: :settings,
++        loading: %{settings: :ready},
++        cursor: 0
++    })
++
++    assert Config.load_config(dir)["grepex_enabled"]
++
++    ExUnit.CaptureIO.capture_io(fn ->
++      Repl.handle_input("/config toggle grepex_enabled", nil, nil)
++    end)
++
++    refute Config.load_config(dir)["grepex_enabled"]
++    refute File.exists?(Config.local_config_path(dir))
++  end
++end
++
++defmodule Yoke.GrepexBatchTest do
++  use ExUnit.Case, async: false
++  @moduletag :app
++  @moduletag tmp_dir: true
++  alias Yoke.Brain.{Grepex, Session}
++  alias Yoke.TaskEngine.Orchestrator
++
++  test "parallel searches preserve order and do not bypass native permissions", %{tmp_dir: dir} do
++    state = %{
++      cwd: dir,
++      hands: %Yoke.Hands.Executor{mode: :local},
++      grepex: %{},
++      sandbox_workspace: true
++    }
++
++    tools =
++      for name <- ~w(stats quality_report),
++          do: %{
++            name: "mcp_ragex_" <> name,
++            description: "[MCP:ragex] " <> name,
++            parameters: %{type: "object"}
++          }
++
++    {state, [_]} = Grepex.prepare(state, tools)
++
++    calls =
++      for name <- ~w(quality_report stats),
++          do: %{id: name, name: "search_ragex", arguments: %{"keywords" => [name]}}
++
++    assert {:deny, _, _} = Session.tool_permitted?("mcp_ragex_stats", %{}, state)
++    batch = Orchestrator.execute_batch(calls, state)
++    assert [{%{id: "quality_report"}, {:ok, _}}, {%{id: "stats"}, {:ok, _}}] = batch
++    {next, visible} = Grepex.prepare(Grepex.remember(state, batch), tools)
++    assert Enum.map(visible, & &1.name) == ~w(mcp_ragex_quality_report mcp_ragex_stats)
++    assert {:allow, _} = Session.tool_permitted?("mcp_ragex_stats", %{}, next)
++    denied = Map.put(next, :session_tool_permissions, %{"mcp_ragex_stats" => "deny"})
++    assert {:deny, _, _} = Session.tool_permitted?("mcp_ragex_stats", %{}, denied)
++
++    assert {:deny, _, _} =
++             Session.tool_permitted?("mcp_ragex_stats", %{"path" => "/outside"}, next)
++  end
++end
